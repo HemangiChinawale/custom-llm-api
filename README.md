@@ -10,7 +10,7 @@ A local LLM application that exposes **Qwen2.5-1.5B-Instruct** through a custom 
 
 ---
 
-## ✨ Features
+## ✨ Features -
 
 - 🤖 Run a local instruction-tuned LLM using Hugging Face Transformers
 - ⚡ Stream generated tokens in real time using `TextIteratorStreamer`
