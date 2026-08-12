@@ -3,6 +3,8 @@ import streamlit as st
 import requests
 from dotenv import load_dotenv
 
+from login import validate_login
+
 load_dotenv()
 
 API_URL = "http://127.0.0.1:8000/v1/chat/completions"
@@ -10,6 +12,10 @@ API_KEY = os.getenv("MY_CUSTOM_API_KEY")
 st.set_page_config(page_title="My AI Assistant", page_icon="🤖", layout="wide")
 
 # --- Initialize State Variables ---
+if "authenticated" not in st.session_state:
+    st.session_state.authenticated = False
+if "username" not in st.session_state:
+    st.session_state.username = ""
 if "messages" not in st.session_state:
     st.session_state.messages = []
 if "prompt_history" not in st.session_state:
@@ -21,8 +27,37 @@ if "trigger_new_prompt" not in st.session_state:
 if "trigger_regen" not in st.session_state:
     st.session_state.trigger_regen = False
 
+if not st.session_state.authenticated:
+    st.title("🔐 AI Wrapper Login")
+    st.caption("Sign in to access the local LLM wrapper.")
+
+    with st.form("login_form", clear_on_submit=False):
+        username = st.text_input("Username", placeholder="admin")
+        password = st.text_input("Password", type="password", placeholder="Enter password")
+        submitted = st.form_submit_button("Login", use_container_width=True)
+
+    if submitted:
+        if validate_login(username, password):
+            st.session_state.authenticated = True
+            st.session_state.username = username.strip()
+            st.success(f"Welcome back, {st.session_state.username}!")
+            st.rerun()
+        else:
+            st.error("Invalid username or password.")
+
+    st.info("Default credentials: admin / admin123")
+    st.caption("These can be overridden using WRAPPER_USERNAME and WRAPPER_PASSWORD in your .env file.")
+    st.stop()
+
 # --- Sidebar: Top Controls ---
 st.sidebar.title("🤖 Navigation & Settings")
+
+if st.sidebar.button("🚪 Logout", type="secondary", use_container_width=True):
+    st.session_state.authenticated = False
+    st.session_state.username = ""
+    st.rerun()
+
+st.sidebar.markdown("---")
 
 # 1. NEW CHAT BUTTON
 if st.sidebar.button("➕ New Chat", type="primary", use_container_width=True):
@@ -87,7 +122,7 @@ if st.sidebar.button("🗑️ Clear All History", type="secondary", use_containe
 
 # --- Main Interface ---
 st.title("🤖 Custom Local LLM")
-st.caption(f"Currently active persona: **{selected_persona_name}**")
+st.caption(f"Logged in as **{st.session_state.username}** | Active persona: **{selected_persona_name}**")
 
 # --- Display Chat History & Action Buttons ---
 for i, message in enumerate(st.session_state.messages):
